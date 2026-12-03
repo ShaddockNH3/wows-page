@@ -6,8 +6,8 @@
 
 线上地址：<https://shaddocknh3.github.io/wows-page/>
 
-一个页面装完：顶部是账号与五个指标（场次 / 胜率 / 场均伤害 / 最高伤害 / PR），中间四行筛选
-（舰种 / 国家 / 等级 / 排序），下面是逐船战绩，每页 15 条。舰船列表已经并进首页，旧的 `/ships`
+一个页面装完：顶部是带图标的舰长档案头与五个指标（场次 / 胜率 / 场均伤害 / 最高伤害 / PR），中间四行筛选
+（舰种 / 国家 / 等级 / 排序），下面是逐船战绩，每页 12 条并支持页码跳转。舰船列表已经并进首页，旧的 `/ships`
 链接会重定向回来。
 
 ![账号总览与筛选](docs/preview-overview.jpg)
@@ -151,19 +151,25 @@ wows-numbers 的期望值接口被 Cloudflare 挡着，改用 [wowsdb](https://w
 
 ## 与博客的关系
 
-博客里已经内置了一份（`/wows/`），用的是同一套组件和同一份数据：
-`src/components/pages/wows/WowsShips.svelte` 加 `src/data/wows/*.json`。
+这个独立项目和作者自己的 [Firefly](https://github.com/Cydiar/Firefly) 博客共享同一套视觉风格与交互结构（包括单卡档案头、筛选胶囊、网格与带点击跳页的分页），但两者**不是同一个源码镜像**，也不会自动互相覆盖：
 
-颜色全部由主题令牌提供 —— `--primary`、`--card-bg`、`--line-divider`、`--deep-text`、
-`--content-meta`、`--btn-regular-bg`、`--radius-large`。所以组件两边能原样共用，
-不用维护两套皮肤。本项目的 `src/styles/theme.css` 只干一件事：把这些变量映射到自己的 `--wows-*` 色板。
+- **博客内置版**：直接复用 Firefly 的 Tailwind CSS、公共组件（`FilterControls`、`ClientPagination`、`GameProfileHeader`）和 i18n，数据放在 `src/data/wows/*.json`。
+- **独立版（本仓库）**：不引入 Tailwind 与整套博客框架，只用 `src/styles/theme.css` 定义同一套 OKLCH 设计令牌（`--primary`、`--page-bg`、`--card-bg`、`--btn-regular-bg`、`--btn-content`、`--line-divider`、`--radius-large`），配合独立组件保持轻量构建。本仓库的这套博客同步版式与交互由 **Gemini 4 Hydrogen** 协助迁移对齐。
 
-改版式时先改博客那份，再把 `WowsShips.svelte` 拷回来。唯一的差异是分页：博客用主题自带的
-`ClientPagination`（依赖 i18n），这里是等宽的一对小按钮。
+因此有两种部署与接入方式，按需要二选一：
+
+1. **独立部署（推荐，见下一节）**：直接把本仓库部署成单独站点；想在 Firefly 博客里留入口时，只需在博客导航栏（`src/config/navBarConfig.ts`）加一条外链指向独立站地址。
+2. **原生迁入 Firefly 博客**：不能直接 `git clone` 本仓库塞进博客目录（两边的目录约定与样式栈不同），需要按 Firefly 结构做一次迁移：
+   - 数据与脚本：把 `scripts/fetch-wows.mjs`、`scripts/fetch-baselines.mjs`、`scripts/scoring.mjs`、`wows.config.json` 与 `src/data/*.json` 迁入博客的 `scripts/` 与 `src/data/wows/`（或改由独立站 `/data/*.json` 在构建前拉取）；
+   - 页面与组件：在博客新建 `src/pages/wows/index.astro`（套 `MainGridLayout`）、接入 `WowsShips.svelte`（可改用 Firefly 自带的 `FilterControls`、`ClientPagination` 和主题样式）；
+   - 导航入口：在 `src/config/navBarConfig.ts` 添加 `/wows/` 菜单项。
+   - 若不想手动对齐文件结构与 Tailwind 类名，可以直接让 **Gemini 4 Hydrogen** 对照本仓库与你的 Firefly 仓库结构完成迁移。
+
+> 另：独立站构建时会顺便输出 `/data/profile.json`、`/data/ships.json`、`/data/meta.json` 静态接口，方便外部站点按需拉取同一份快照。
 
 ## 独立部署
 
-自己跑一个站，带独立导航、页脚与双主题。
+作为单独静态站点运行，自带精简顶栏与亮暗 / 双色板支持。
 
 Vercel / Cloudflare Pages：框架预设选 Astro，构建命令 `pnpm build`，输出目录 `dist`。
 
@@ -187,9 +193,9 @@ GitHub Pages：`.github/workflows/deploy.yml` 已配好，Source 选 `GitHub Act
 
 首页的舰船列表支持四种条件叠加：舰种、国家、等级（T2–T10）、排序（场次 / 胜率 / 场均伤害 / PR）。
 
-组件里不写任何色值，全部走 `--primary`、`--card-bg`、`--line-divider`、`--deep-text`、`--content-meta`、
-`--btn-regular-bg`、`--radius-large`。`theme.css` 负责把这些名字映射到本项目的 `--wows-*` 色板，
-所以同一个 `WowsShips.svelte` 才能在博客和这里通用。
+组件里不写死色值，全部走 `--primary`、`--page-bg`、`--card-bg`、`--btn-regular-bg`、`--btn-content`、
+`--line-divider`、`--radius-large`。`src/styles/theme.css` 统一维护这些与 Firefly 博客一致的 OKLCH 令牌，
+`--wows-hue` 会读取 `src/config.ts` 注入的 `--hue`。
 
 ## 说明
 

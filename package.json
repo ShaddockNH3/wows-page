@@ -11,11 +11,13 @@
 		"build": "astro build",
 		"preview": "astro preview",
 		"fetch": "node scripts/fetch-wows.mjs",
-		"sync": "node scripts/sync-to-blog.mjs",
 		"baselines": "node scripts/fetch-baselines.mjs"
 	},
 	"dependencies": {
-		"astro": "^5.14.1"
+		"@iconify-json/material-symbols": "^1.2.101",
+		"@lucide/svelte": "^1.86.0",
+		"astro": "^5.14.1",
+		"astro-icon": "^1.2.0"
 	},
 	"devDependencies": {
 		"@astrojs/svelte": "^7.2.5",

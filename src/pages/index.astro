@@ -1,9 +1,14 @@
 ---
+import { Icon } from "astro-icon/components";
+import GameProfileHeader, {
+	type ProfileKpiItem,
+} from "../components/GameProfileHeader.astro";
 import WowsShips from "../components/WowsShips.svelte";
-import Base from "../layouts/Base.astro";
+import { siteConfig } from "../config";
 import meta from "../data/meta.json";
 import profile from "../data/profile.json";
 import ships from "../data/ships.json";
+import Base from "../layouts/Base.astro";
 
 const p = profile.pvp;
 const overall = profile.overall;
@@ -13,51 +18,55 @@ const day = (sec: number) => new Date(sec * 1000).toISOString().slice(0, 10);
 const pct = (v: number) => `${(v * 100).toFixed(1)}%`;
 const num = (v: number) => v.toLocaleString("en-US");
 
-const kpis = [
-	{ label: "场次", value: num(p.battles), unit: "" },
-	{ label: "胜率", value: pct(p.winrate), unit: "" },
-	{ label: "场均伤害", value: num(p.avgDamage), unit: "" },
-	{ label: "最高伤害", value: num(p.maxDamage), unit: "" },
-	// 卡片窄，PR 的分档文字塞不进一行，只留数字
-	{ label: "PR", value: overall ? num(overall.pr) : "—", unit: "", hi: true },
+const kpis: ProfileKpiItem[] = [
+	{ icon: "material-symbols:swords", label: "场次", value: num(p.battles) },
+	{ icon: "material-symbols:percent", label: "胜率", value: pct(p.winrate) },
+	{
+		icon: "material-symbols:destruction",
+		label: "场均伤害",
+		value: num(p.avgDamage),
+	},
+	{
+		icon: "material-symbols:local-fire-department",
+		label: "最高伤害",
+		value: num(p.maxDamage),
+	},
+	{
+		icon: "material-symbols:military-tech",
+		label: "PR",
+		value: overall ? num(overall.pr) : "—",
+		hi: true,
+	},
 ];
 ---
 
-<Base title="舰长档案">
+<Base title="舰长档案" description={`${profile.nickname} 的战舰世界战绩，${profile.realmLabel}`}>
 	<header class="wows-top">
-		<span class="wows-brand">舰长档案</span>
-		<a class="wows-top-link" href="https://blog.attilio.cc">返回博客</a>
+		<span class="wows-brand">
+			<Icon name="material-symbols:anchor" class="wows-brand-icon" />
+			{siteConfig.title}
+		</span>
+		{siteConfig.blogUrl && (
+			<a class="wows-top-link" href={siteConfig.blogUrl}>返回博客</a>
+		)}
 	</header>
 
-	<div class="wows-page">
-		<section class="wows-card wows-profile">
-			<div>
-				<div class="wows-title-row">
-					<span class="wows-name">{profile.nickname}</span>
-					<span class="wows-badge">{profile.realmLabel}</span>
-				</div>
-				<div class="wows-meta">
-					<span>{day(profile.createdAt)} 入坑</span>
-					<span>舰长等级 {profile.levelingTier}</span>
-					<span>{ships.length} 艘出战</span>
-				</div>
-			</div>
-			<span class="wows-stamp">更新于 {meta.generatedAt.slice(0, 10)}</span>
-		</section>
+	<main class="wows-page">
+		<div class="card-base">
+			<GameProfileHeader
+				icon="material-symbols:anchor"
+				name={profile.nickname}
+				badge={profile.realmLabel}
+				metas={[
+					{ icon: "material-symbols:calendar-month", text: `${day(profile.createdAt)} 入坑` },
+					{ icon: "material-symbols:workspace-premium", text: `舰长等级 ${profile.levelingTier}` },
+					{ icon: "material-symbols:sailing", text: `${ships.length} 艘出战` },
+				]}
+				updated={meta.generatedAt.slice(0, 10)}
+				kpis={kpis}
+			/>
 
-		<div class="wows-kpis">
-			{kpis.map((k) => (
-				<div class="wows-kpi">
-					<div class="wows-kpi-t">{k.label}</div>
-					<div class="wows-kpi-v" data-hi={k.hi ? "true" : undefined}>
-						{k.value}{k.unit && <span class="wows-kpi-u">{k.unit}</span>}
-					</div>
-				</div>
-			))}
+			<WowsShips client:load {ships} />
 		</div>
-
-		<section class="wows-card">
-			<WowsShips {ships} client:load />
-		</section>
-	</div>
+	</main>
 </Base>
